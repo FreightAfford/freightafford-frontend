@@ -1,12 +1,10 @@
 import {
-  ArrowRight,
   CalendarDays,
   ChevronRight,
   MapPin,
   Package,
   Route,
   Search,
-  Tags,
 } from "lucide-react";
 import { motion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
@@ -32,7 +30,7 @@ import { useUser } from "../../../hooks/useAuthService";
 import { useKycStatus } from "../../../hooks/useKycService";
 import { useGetRateLanes, useSearchRates } from "../../../hooks/useRateService";
 import type { PortLocation } from "../../../services/api/location";
-import type { Rate, RateGroup, RateLane } from "../../../services/api/rate";
+import type { Rate, RateGroup } from "../../../services/api/rate";
 import cn from "../../../utils/cn";
 import { stagger } from "../../../utils/motion";
 import {
@@ -53,43 +51,6 @@ const shortSize = (size: string) => {
   const s = RATE_CONTAINER_SIZES.find((c) => c.value === size);
   return s ? (s.kind === "High Cube" ? `${s.size} HC` : s.size) : size;
 };
-
-// A lane we have rates for, picked in one click.
-const LaneButton = ({
-  lane,
-  onPick,
-}: {
-  lane: RateLane;
-  onPick: (lane: RateLane) => void;
-}) => (
-  <li>
-    <button
-      type="button"
-      onClick={() => onPick(lane)}
-      className="group hover:border-brand focus-visible:ring-brand/40 flex h-full w-full items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-3.5 text-left transition-colors outline-none focus-visible:ring-2"
-    >
-      <span className="min-w-0">
-        <span className="text-harbour flex items-center gap-1.5 font-mono text-[13px] font-semibold tracking-wide">
-          {lane.origin.code}
-          <ArrowRight aria-label="to" className="h-3.5 w-3.5 text-slate-400" />
-          {lane.destination.code}
-        </span>
-        <span className="mt-0.5 block text-sm font-medium break-words text-slate-900">
-          {lane.origin.city} to {lane.destination.city}
-        </span>
-        <span className="mt-0.5 block text-xs text-slate-500">
-          {lane.commodities}{" "}
-          {lane.commodities === 1 ? "commodity" : "commodities"} ·{" "}
-          {lane.sizes.map(shortSize).join(" · ")}
-        </span>
-      </span>
-      <ArrowRight
-        aria-hidden="true"
-        className="group-hover:text-brand h-4 w-4 shrink-0 text-slate-300 transition-colors"
-      />
-    </button>
-  </li>
-);
 
 // One commodity priced on a lane, in the results list.
 const CommodityRow = ({
@@ -309,11 +270,8 @@ const RateFinder = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [filter]);
 
-  const {
-    lanes,
-    months: laneMonths,
-    isPending: lanesPending,
-  } = useGetRateLanes(!ready, laterMonth);
+  // Before a lane is chosen, only the months that have rates are needed.
+  const { months: laneMonths } = useGetRateLanes(!ready, laterMonth);
   const {
     groups,
     total,
@@ -386,12 +344,6 @@ const RateFinder = () => {
     requestAnimationFrame(showResults);
   };
 
-  const pickLane = (lane: RateLane) =>
-    changeLane({
-      origin: toPortLocation(lane.origin),
-      destination: toPortLocation(lane.destination),
-    });
-
   const title = ready
     ? origin
       ? `${origin.city} to ${destination.city}`
@@ -441,46 +393,7 @@ const RateFinder = () => {
         </div>
       </motion.div>
 
-      {!ready ? (
-        <motion.section
-          {...stagger(2)}
-          aria-labelledby="lanes-title"
-          className="@container rounded-2xl border border-slate-200 bg-white p-4 shadow-sm @xl:p-5"
-        >
-          <h2
-            id="lanes-title"
-            className="flex items-center gap-2 text-lg font-bold text-slate-900"
-          >
-            <Tags aria-hidden="true" className="text-brand h-5 w-5" />
-            Lanes with rates {inMonth}
-          </h2>
-          <p className="mt-1 text-sm text-slate-500">
-            Pick one, or search above. If we haven't priced your lane or
-            commodity yet, you can ask us to.
-          </p>
-          {lanesPending ? (
-            <div className="flex items-center gap-2 py-8 text-sm text-slate-500">
-              <SmallLoader /> Loading lanes…
-            </div>
-          ) : lanes.length ? (
-            <ul className="mt-4 grid gap-3 @xl:grid-cols-2 @4xl:grid-cols-3">
-              {lanes.map((lane) => (
-                <LaneButton
-                  key={`${lane.origin.code}-${lane.destination.code}`}
-                  lane={lane}
-                  onPick={pickLane}
-                />
-              ))}
-            </ul>
-          ) : (
-            <EmptyState
-              icon={<Route className="text-brand h-10 w-10" />}
-              title={`No lanes priced ${inMonth}`}
-              description="Search the ports you ship between and ask us for a rate."
-            />
-          )}
-        </motion.section>
-      ) : (
+      {ready && (
         <motion.section
           {...stagger(2)}
           ref={resultsRef}

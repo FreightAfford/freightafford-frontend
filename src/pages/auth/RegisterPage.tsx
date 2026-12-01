@@ -4,6 +4,7 @@ import {
   Building2,
   Lock,
   Mail,
+  MapPin,
   Package,
   Phone,
   User,
@@ -84,6 +85,7 @@ const RegisterPage = () => {
       email: data.email,
       phoneNumber: normalizeNigerianPhone(data.phoneNumber) ?? undefined,
       companyName: data.companyName,
+      companyAddress: data.companyAddress,
       password: data.password,
       acceptTerms: true,
       acceptedFreightRules: true,
@@ -186,6 +188,15 @@ const RegisterPage = () => {
           placeholder="As registered with CAC"
           {...register("companyName")}
           error={errors.companyName?.message}
+          disabled={isPending}
+        />
+        <Input
+          icon={MapPin}
+          label="Company address"
+          autoComplete="street-address"
+          placeholder="12 Marina Road, Apapa, Lagos"
+          {...register("companyAddress")}
+          error={errors.companyAddress?.message}
           disabled={isPending}
         />
 

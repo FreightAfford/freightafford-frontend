@@ -10,6 +10,11 @@ export const registerSchema = z.object({
   email: z.email("Enter a valid email address, e.g. name@company.com"),
   phoneNumber: nigerianPhoneSchema,
   companyName: z.string().trim().min(2, "Enter your company's name"),
+  companyAddress: z
+    .string()
+    .trim()
+    .min(5, "Enter your company's address")
+    .max(300, "Keep the address under 300 characters"),
   password: z.string().min(8, "Use at least 8 characters"),
   acceptAgreement: z.boolean().refine((val) => val === true, {
     message: "Accept the Terms & Conditions and Freight Rules to continue",

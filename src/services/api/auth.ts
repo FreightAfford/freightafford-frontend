@@ -12,9 +12,10 @@ interface User {
   acceptTerms?: boolean;
   acceptedFreightRules?: boolean;
   otp?: string;
-  // Sent at sign-up. The backend doesn't store these yet.
+  // Sent at sign-up.
   phoneNumber?: string;
   companyName?: string;
+  companyAddress?: string;
   accountType?: "export_agent" | "exporter";
 }
 

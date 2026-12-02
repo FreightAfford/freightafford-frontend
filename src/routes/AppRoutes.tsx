@@ -1,4 +1,4 @@
-import { createBrowserRouter } from "react-router";
+import { createBrowserRouter, redirect } from "react-router";
 import DashboardLayout from "../layout/DashboardLayout";
 import RootLayout from "../layout/RootLayout";
 import AdminBookings from "../pages/app/admin/Bookings";
@@ -38,6 +38,8 @@ import VerifyOtpPage from "../pages/auth/VerifyOtpPage";
 import NotFound from "../pages/errors/NotFound";
 import RootErrorBoundary from "../pages/errors/RootErrorBoundary";
 import LandingPage from "../pages/home/LandingPage";
+import PrivacyPage from "../pages/legal/PrivacyPage";
+import TermsPage from "../pages/legal/TermsPage";
 import ProtectedRoute from "./ProtectedRoute";
 import Unauthorized from "./Unauthorized";
 
@@ -84,6 +86,10 @@ const AppRoutes = createBrowserRouter([
     children: [
       // Public Routes
       { path: "/", Component: LandingPage },
+      { path: "/terms", Component: TermsPage },
+      { path: "/privacy", Component: PrivacyPage },
+      // The Freight Rules accepted at sign-up are part of the Terms.
+      { path: "/freight-rules", loader: () => redirect("/terms") },
 
       // Unauthorized
       { path: "/unauthorized", Component: Unauthorized },

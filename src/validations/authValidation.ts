@@ -17,7 +17,7 @@ export const registerSchema = z.object({
     .max(300, "Keep the address under 300 characters"),
   password: z.string().min(8, "Use at least 8 characters"),
   acceptAgreement: z.boolean().refine((val) => val === true, {
-    message: "Accept the Terms & Conditions and Freight Rules to continue",
+    message: "Accept the Terms of Service and Privacy Policy to continue",
   }),
 });
 

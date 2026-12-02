@@ -19,6 +19,13 @@ const LINK_GROUPS: { title: string; links: FooterLink[] }[] = [
     title: "Contact",
     links: [{ label: "Talk to our team", href: `mailto:${CONTACT_EMAIL}` }],
   },
+  {
+    title: "Legal",
+    links: [
+      { label: "Terms of Service", to: "/terms" },
+      { label: "Privacy Policy", to: "/privacy" },
+    ],
+  },
 ];
 
 const linkClass =
@@ -30,7 +37,7 @@ const Footer = () => {
       <ContainerRow />
 
       <div className="max-small-tablet:px-4 mx-auto max-w-7xl px-8 pt-16 pb-10">
-        <div className="max-small-tablet:grid-cols-2 max-small-tablet:gap-y-12 grid grid-cols-[2fr_1fr_1fr] gap-12">
+        <div className="max-small-tablet:grid-cols-2 max-small-tablet:gap-y-12 grid grid-cols-[2fr_1fr_1fr_1fr] gap-12">
           <div className="max-small-tablet:col-span-2">
             <Link to="/" className="inline-flex">
               <Logo className="-ml-3 h-11" />

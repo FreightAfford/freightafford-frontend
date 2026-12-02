@@ -225,14 +225,21 @@ const RegisterPage = () => {
           )}
         </div>
 
+        {/* The links open a new tab so the half-filled form isn't lost. */}
         <Checkbox
           disabled={isPending}
           error={errors.acceptAgreement?.message}
           {...register("acceptAgreement")}
           label={
             <span>
-              I accept the <TextLink to="/terms">Terms & Conditions</TextLink>{" "}
-              and <TextLink to="/freight-rules">Freight Rules</TextLink>
+              I accept the{" "}
+              <TextLink to="/terms" target="_blank" rel="noopener">
+                Terms of Service
+              </TextLink>{" "}
+              and{" "}
+              <TextLink to="/privacy" target="_blank" rel="noopener">
+                Privacy Policy
+              </TextLink>
             </span>
           }
         />

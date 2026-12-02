@@ -1,12 +1,121 @@
-import { FileSearch, Receipt, Ship, Users } from "lucide-react";
+import {
+  ArrowRight,
+  FilePen,
+  FileSearch,
+  ShieldCheck,
+  Ship,
+  Users,
+} from "lucide-react";
+import moment from "moment";
+import { motion } from "motion/react";
+import type { ReactNode } from "react";
+import { Link, useNavigate } from "react-router";
 import StatsCard from "../../../components/app/StatsCard";
+import StatusBadge from "../../../components/app/StatusBadge";
+import { Table, TableCell, TableRow } from "../../../components/app/Table";
+import {
+  BookingRefCell,
+  DateCell,
+  RouteCell,
+  SailingCell,
+  StackedCell,
+} from "../../../components/app/TableCells";
 import ErrorState from "../../../components/ErrorState";
 import SmallLoader from "../../../components/SmallLoader";
+import { useGetAllBookings } from "../../../hooks/useBookingService";
+import { useGetAllFreightRequests } from "../../../hooks/useFreightService";
 import { useGetAdminOverview } from "../../../hooks/usePipelineService";
+import { containersLabel } from "../../../utils/format";
+import { stagger } from "../../../utils/motion";
+
+// The newest five, as the full lists would show them first.
+const LATEST = { page: 1, limit: 5, sort: "-createdAt" };
+
+type HasCustomer = {
+  customer?: { companyName?: string; fullname?: string };
+  customerName?: string;
+};
+
+type Route = {
+  originPort?: string;
+  originPortCode?: string;
+  destinationPort?: string;
+  destinationPortCode?: string;
+};
+
+// The fields these two tables read from the list endpoints.
+type RequestRow = HasCustomer &
+  Route & {
+    _id: string;
+    createdAt: string;
+    customerEmail?: string;
+    containerQuantity: number;
+    containerSize: string;
+    commodity?: string;
+    status: string;
+  };
+
+type BookingRow = HasCustomer & {
+  _id: string;
+  bookingNumber: string;
+  customerEmail?: string;
+  freightRequest?: Route;
+  status: string;
+};
+
+const customerOf = (item: HasCustomer) =>
+  item.customer?.companyName || item.customer?.fullname || item.customerName;
+
+// A titled card holding one short table, with a link to the full list.
+const LatestPanel = ({
+  index,
+  title,
+  to,
+  isPending,
+  isEmpty,
+  emptyText,
+  children,
+}: {
+  index: number;
+  title: string;
+  to: string;
+  isPending: boolean;
+  isEmpty: boolean;
+  emptyText: string;
+  children: ReactNode;
+}) => (
+  <motion.section
+    {...stagger(index)}
+    aria-label={title}
+    className="min-w-0 overflow-hidden rounded-2xl border border-slate-100 bg-white shadow-sm"
+  >
+    <div className="flex items-center justify-between gap-3 border-b border-slate-100 px-5 py-4">
+      <h2 className="font-bold text-slate-900">{title}</h2>
+      <Link
+        to={to}
+        className="text-brand inline-flex shrink-0 items-center gap-1 text-sm font-semibold hover:underline"
+      >
+        View all <ArrowRight aria-hidden="true" className="h-4 w-4" />
+      </Link>
+    </div>
+    {isPending ? (
+      <div className="flex items-center justify-center gap-2 p-8 text-slate-500">
+        <SmallLoader /> Loading…
+      </div>
+    ) : isEmpty ? (
+      <p className="p-8 text-center text-slate-500">{emptyText}</p>
+    ) : (
+      children
+    )}
+  </motion.section>
+);
 
 const AdminOverview = () => {
+  const navigate = useNavigate();
   const { data, error, isPending, refetch, isRefetching } =
     useGetAdminOverview();
+  const latestRequests = useGetAllFreightRequests(LATEST);
+  const latestBookings = useGetAllBookings(LATEST);
 
   if (isPending || isRefetching) return <SmallLoader />;
 
@@ -19,8 +128,11 @@ const AdminOverview = () => {
       />
     );
 
+  const requests = latestRequests.requests as RequestRow[];
+  const bookings = latestBookings.bookings as BookingRow[];
+
   return (
-    <>
+    <div className="pb-20">
       <div className="mb-8">
         <h1 className="text-2xl font-bold text-slate-900">System Overview</h1>
         <p className="mt-1 text-slate-500">
@@ -33,13 +145,14 @@ const AdminOverview = () => {
         <div className="max-medium-desktop:grid-cols-2 max-medium-mobile:grid-cols-1 mb-6 grid grid-cols-4 gap-4">
           <StatsCard
             index={0}
+            to="/app/admin/users"
             title="Total Users"
             value={data.totalUsers || 0}
             icon={Users}
-            // trend={{ value: "+12% this month", isPositive: true }}
           />
           <StatsCard
             index={1}
+            to="/app/admin/requests"
             title="Active Requests"
             value={data.totalRequests || 0}
             icon={FileSearch}
@@ -54,161 +167,166 @@ const AdminOverview = () => {
           />
           <StatsCard
             index={2}
+            to="/app/admin/bookings"
             title="Total Bookings"
             value={data.totalBookings || 0}
             icon={Ship}
           />
           <StatsCard
             index={3}
-            title="Total Invoice"
-            value={`$${data.totalInvoiceAmount.toLocaleString() || 0}`}
-            icon={Receipt}
-            // trend={{ value: "+8.4%", isPositive: true }}
+            to="/app/admin/verifications"
+            title="Verified Businesses"
+            value={data.verifiedUsers || 0}
+            icon={ShieldCheck}
+            trend={
+              data.pendingVerifications
+                ? {
+                    value: `${data.pendingVerifications} pending review`,
+                    isPositive: false,
+                  }
+                : undefined
+            }
           />
         </div>
       )}
 
-      {/* Recent Activity / Tables */}
-      {/* <div className="max-medium-desktop:grid-cols-1 grid grid-cols-3 gap-6">
+      {/* Verifications sent back to customers, waiting on their changes */}
+      {data?.changesRequested > 0 && (
         <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="max-medium-desktop:col-span-1 col-span-2 overflow-hidden rounded-2xl border border-slate-100 bg-white shadow-sm"
+          {...stagger(4)}
+          role="status"
+          className="border-ochre/40 bg-ochre/10 mb-6 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-2xl border px-4 py-3"
         >
-          <div className="flex items-center justify-between border-b border-slate-100 p-6">
-            <h2 className="font-bold text-slate-900">
-              Pending Freight Requests
-            </h2>
-            <button className="text-brand flex items-center gap-1 text-sm font-medium hover:underline">
-              <ArrowUpRight className="h-4 w-4" /> Manage all
-            </button>
-          </div>
-          <Table
-            headers={["Customer", "Container", "Route", "Price", "Actions"]}
+          <span className="bg-ochre/20 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-[#9a6a0c]">
+            <FilePen aria-hidden="true" className="h-[18px] w-[18px]" />
+          </span>
+          <p className="min-w-0 flex-1 text-sm text-slate-700">
+            <span className="font-semibold text-slate-900">
+              {data.changesRequested}{" "}
+              {data.changesRequested === 1
+                ? "verification is"
+                : "verifications are"}{" "}
+              waiting on customer changes.
+            </span>{" "}
+            They come back to review once the customer resubmits.
+          </p>
+          <Link
+            to="/app/admin/verifications?queue=changes_requested"
+            className="inline-flex shrink-0 items-center gap-1 text-sm font-semibold text-[#9a6a0c] hover:underline"
           >
-            <TableRow>
-              <TableCell className="font-medium">Global Trade Co.</TableCell>
-              <TableCell className="font-medium">40ft HC</TableCell>
-              <TableCell className="font-medium">SHA → LAX</TableCell>
-              <TableCell className="font-medium">$2,450</TableCell>
-              <TableCell className="font-medium">
-                <div className="flex gap-2">
-                  <button className="bg-brand hover:bg-brand/90 inline-flex items-center gap-1.5 rounded-lg px-3 py-1 text-sm font-bold text-white">
-                    <Check className="h-3.5 w-3.5" />
-                    Approve
-                  </button>
-                  <button className="inline-flex items-center gap-1.5 rounded-lg bg-slate-100 px-3 py-1 text-sm font-bold text-slate-700 hover:bg-slate-200">
-                    <HandCoins className="h-3.5 w-3.5" />
-                    Counter
-                  </button>
-                </div>
-              </TableCell>
-            </TableRow>
-            <TableRow>
-              <TableCell className="font-medium">Pacific Logistics</TableCell>
-              <TableCell className="font-medium">20ft Std</TableCell>
-              <TableCell className="font-medium">NGB → RTM</TableCell>
-              <TableCell className="font-medium">$1,850</TableCell>
-              <TableCell className="font-medium">
-                <div className="flex gap-2">
-                  <button className="bg-brand hover:bg-brand/90 inline-flex items-center gap-1.5 rounded-lg px-3 py-1 text-sm font-bold text-white">
-                    <Check className="h-3.5 w-3.5" />
-                    Approve
-                  </button>
-                  <button className="inline-flex items-center gap-1.5 rounded-lg bg-slate-100 px-3 py-1 text-sm font-bold text-slate-700 hover:bg-slate-200">
-                    <HandCoins className="h-3.5 w-3.5" />
-                    Counter
-                  </button>
-                </div>
-              </TableCell>
-            </TableRow>
-            <TableRow>
-              <TableCell className="font-medium">Pacific Logistics</TableCell>
-              <TableCell className="font-medium">20ft Std</TableCell>
-              <TableCell className="font-medium">NGB → RTM</TableCell>
-              <TableCell className="font-medium">$1,850</TableCell>
-              <TableCell className="font-medium">
-                <div className="flex gap-2">
-                  <button className="bg-brand hover:bg-brand/90 inline-flex items-center gap-1.5 rounded-lg px-3 py-1 text-sm font-bold text-white">
-                    <Check className="h-3.5 w-3.5" />
-                    Approve
-                  </button>
-                  <button className="inline-flex items-center gap-1.5 rounded-lg bg-slate-100 px-3 py-1 text-sm font-bold text-slate-700 hover:bg-slate-200">
-                    <HandCoins className="h-3.5 w-3.5" />
-                    Counter
-                  </button>
-                </div>
-              </TableCell>
-            </TableRow>
-            <TableRow>
-              <TableCell className="font-medium">Pacific Logistics</TableCell>
-              <TableCell className="font-medium">20ft Std</TableCell>
-              <TableCell className="font-medium">NGB → RTM</TableCell>
-              <TableCell className="font-medium">$1,850</TableCell>
-              <TableCell className="font-medium">
-                <div className="flex gap-2">
-                  <button className="bg-brand hover:bg-brand/90 inline-flex items-center gap-1.5 rounded-lg px-3 py-1 text-sm font-bold text-white">
-                    <Check className="h-3.5 w-3.5" />
-                    Approve
-                  </button>
-                  <button className="inline-flex items-center gap-1.5 rounded-lg bg-slate-100 px-3 py-1 text-sm font-bold text-slate-700 hover:bg-slate-200">
-                    <HandCoins className="h-3.5 w-3.5" />
-                    Counter
-                  </button>
-                </div>
-              </TableCell>
-            </TableRow>
-          </Table>
+            View <ArrowRight aria-hidden="true" className="h-4 w-4" />
+          </Link>
         </motion.div>
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.1 }}
-          className="overflow-hidden rounded-2xl border border-slate-100 bg-white shadow-sm"
+      )}
+
+      <div className="space-y-6">
+        <LatestPanel
+          index={5}
+          title="Latest freight requests"
+          to="/app/admin/requests"
+          isPending={latestRequests.isPending}
+          isEmpty={requests.length === 0}
+          emptyText="No freight requests yet."
         >
-          <div className="flex items-center justify-between border-b border-slate-100 p-6">
-            <h2 className="font-bold text-slate-900">System Activity</h2>
-            <Activity className="h-4 w-4 text-slate-400" />
-          </div>
-          <div className="space-y-6 p-4">
-            {[
-              {
-                user: "Admin",
-                action: "Approved Booking FA-98210",
-                time: "2 mins ago",
-              },
-              {
-                user: "Customer",
-                action: "New Request SHA → LAX",
-                time: "15 mins ago",
-              },
-              {
-                user: "System",
-                action: "Invoice #INV-2023-001 Generated",
-                time: "1 hour ago",
-              },
-              {
-                user: "Admin",
-                action: "Updated Sailing Schedule",
-                time: "3 hours ago",
-              },
-            ].map((log, i) => (
-              <div key={i} className="flex gap-3">
-                <div className="bg-brand mt-2 h-2 w-2 shrink-0 rounded-full" />
-                <div>
-                  <p className="line-clamp-1 font-medium text-slate-900">
-                    {log.action}
-                  </p>
-                  <p className="mt-0.5 text-sm text-slate-500">
-                    {log.user} • {log.time}
-                  </p>
-                </div>
-              </div>
+          <Table
+            headers={["Submitted", "Customer", "Route", "Containers", "Status"]}
+          >
+            {requests.map((request) => (
+              <TableRow
+                key={request._id}
+                onClick={() => navigate(`/app/admin/requests/${request._id}`)}
+              >
+                <TableCell>
+                  <DateCell
+                    date={request.createdAt}
+                    secondary={moment(request.createdAt).fromNow()}
+                  />
+                </TableCell>
+                <TableCell>
+                  <StackedCell
+                    primary={customerOf(request)}
+                    secondary={request.customerEmail}
+                    primaryClassName="capitalize"
+                    title={`${customerOf(request)} · ${request.customerEmail}`}
+                  />
+                </TableCell>
+                <TableCell>
+                  <RouteCell {...request} />
+                </TableCell>
+                <TableCell>
+                  <StackedCell
+                    primary={containersLabel(
+                      request.containerQuantity,
+                      request.containerSize,
+                    )}
+                    secondary={
+                      <span className="capitalize">{request.commodity}</span>
+                    }
+                    title={request.commodity}
+                  />
+                </TableCell>
+                <TableCell>
+                  <StatusBadge status={request.status} />
+                </TableCell>
+              </TableRow>
             ))}
-          </div>
-        </motion.div>
-      </div> */}
-    </>
+          </Table>
+        </LatestPanel>
+
+        <LatestPanel
+          index={6}
+          title="Latest bookings"
+          to="/app/admin/bookings"
+          isPending={latestBookings.isPending}
+          isEmpty={bookings.length === 0}
+          emptyText="No bookings yet."
+        >
+          <Table
+            headers={[
+              "Booking",
+              "Customer",
+              "Route",
+              "Sailing / ETA",
+              "Status",
+            ]}
+          >
+            {bookings.map((booking) => (
+              <TableRow
+                key={booking._id}
+                onClick={() => navigate(`/app/admin/bookings/${booking._id}`)}
+              >
+                <TableCell>
+                  <BookingRefCell booking={booking} />
+                </TableCell>
+                <TableCell>
+                  <StackedCell
+                    primary={customerOf(booking)}
+                    secondary={booking.customerEmail}
+                    primaryClassName="capitalize"
+                    title={`${customerOf(booking)} · ${booking.customerEmail}`}
+                  />
+                </TableCell>
+                <TableCell>
+                  <RouteCell {...booking.freightRequest} />
+                </TableCell>
+                <TableCell>
+                  <SailingCell booking={booking} />
+                </TableCell>
+                <TableCell>
+                  <StatusBadge
+                    status={
+                      booking.status === "awaiting_confirmation"
+                        ? "pending"
+                        : booking.status
+                    }
+                  />
+                </TableCell>
+              </TableRow>
+            ))}
+          </Table>
+        </LatestPanel>
+      </div>
+    </div>
   );
 };
 export default AdminOverview;

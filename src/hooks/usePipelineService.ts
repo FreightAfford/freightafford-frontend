@@ -15,7 +15,9 @@ export const useGetAdminOverview = () => {
 
 export const useGetCustomerOverview = () => {
   const { data, isPending, error, refetch, isRefetching } = useQuery({
-    queryKey: ["adminPipeline"],
+    // Its own key, so a different role on the same tab never sees the
+    // admin numbers (or the other way round).
+    queryKey: ["customerPipeline"],
     queryFn: getCustomerOverviewApi,
   });
 

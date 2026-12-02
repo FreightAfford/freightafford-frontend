@@ -1,4 +1,4 @@
-import { CheckCheck, Inbox, MoreHorizontal, Plus } from "lucide-react";
+import { CheckCheck, FileUp, Inbox, MoreHorizontal, Plus } from "lucide-react";
 import moment from "moment";
 import { useConfirm } from "../../../../hooks/useConfirm";
 import {
@@ -28,11 +28,13 @@ const laneText = (r: RateRequest) => `${r.origin.city} → ${r.destination.city}
 interface RateRequestsTableProps {
   // Opens the rate form with the request's lane, commodity and size.
   onAddRate: (request: RateRequest) => void;
+  // Opens the rate import; a matching imported rate answers the request too.
+  onImport: () => void;
 }
 
 // What customers asked for when a lane had no rate. Saving a matching rate
 // resolves a request; one that can't be priced can be marked resolved.
-const RateRequestsTable = ({ onAddRate }: RateRequestsTableProps) => {
+const RateRequestsTable = ({ onAddRate, onImport }: RateRequestsTableProps) => {
   const {
     page,
     searchInput,
@@ -197,9 +199,16 @@ const RateRequestsTable = ({ onAddRate }: RateRequestsTableProps) => {
                       <button
                         type="button"
                         onClick={() => onAddRate(request)}
-                        className="text-brand hover:bg-brand/10 focus-visible:ring-brand/40 inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm font-semibold transition-colors outline-none focus-visible:ring-2"
+                        className="text-brand hover:bg-brand/10 focus-visible:ring-brand/40 inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm font-semibold whitespace-nowrap transition-colors outline-none focus-visible:ring-2"
                       >
                         <Plus className="h-4 w-4" /> Add rate
+                      </button>
+                      <button
+                        type="button"
+                        onClick={onImport}
+                        className="focus-visible:ring-brand/40 inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm font-semibold whitespace-nowrap text-slate-600 transition-colors outline-none hover:bg-slate-100 hover:text-slate-900 focus-visible:ring-2"
+                      >
+                        <FileUp className="h-4 w-4" /> Import
                       </button>
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild>

@@ -60,6 +60,7 @@ const AdminRates = () => {
 
   // A fresh import each time it opens.
   const [importer, setImporter] = useState({ open: false, key: 0 });
+  const openImport = () => setImporter((i) => ({ open: true, key: i.key + 1 }));
 
   const switchTab = (next: Tab) => {
     if (next === tab) return;
@@ -88,7 +89,7 @@ const AdminRates = () => {
           <Button
             variant="outline"
             icon={FileUp}
-            onClick={() => setImporter((i) => ({ open: true, key: i.key + 1 }))}
+            onClick={openImport}
             className="rounded-xl bg-white"
           >
             Import
@@ -158,7 +159,7 @@ const AdminRates = () => {
             onDuplicate={(rate) => openForm({ kind: "duplicate", rate })}
           />
         ) : (
-          <RateRequestsTable onAddRate={addRateFor} />
+          <RateRequestsTable onAddRate={addRateFor} onImport={openImport} />
         )}
       </motion.div>
 

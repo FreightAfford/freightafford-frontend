@@ -1,4 +1,4 @@
-import { Play, Plus, Ship } from "lucide-react";
+import { Plus, Ship, Tags } from "lucide-react";
 import moment from "moment";
 import { motion } from "motion/react";
 import { stagger } from "../../../utils/motion";
@@ -21,14 +21,19 @@ import {
   StackedCell,
 } from "../../../components/app/TableCells";
 import TableControls from "../../../components/app/TableControls";
+import { useUser } from "../../../hooks/useAuthService";
 import { useGetMyFreightRequests } from "../../../hooks/useFreightService";
 import { useTableQuery } from "../../../hooks/useTableQuery";
 import { containersLabel } from "../../../utils/format";
+import { isPremiumCustomer } from "../../../utils/rates";
 
 const CustomerRequests = () => {
   const navigate = useNavigate();
   const [playTutorial, setPlayTutorial] = useState<boolean>(false);
   const [isModalOpen, setIsModalOpen] = useState<boolean>(false);
+  // Premium customers don't get contract rates (same rule as the sidebar)
+  const { user } = useUser();
+  const showRates = !isPremiumCustomer(user);
   // Requests become bookings, so they need a verified business.
 
   const {
@@ -94,6 +99,17 @@ const CustomerRequests = () => {
               >
                 New Request
               </Button>
+              {showRates && (
+                <Button
+                  icon={Tags}
+                  onClick={() => navigate("/app/customer/rates")}
+                  className="flex items-center gap-2"
+                  variant="outline"
+                >
+                  Check rates
+                </Button>
+              )}
+              {/* Hidden for now; add Play back to the lucide import to restore.
               <Button
                 icon={Play}
                 onClick={() => setPlayTutorial(true)}
@@ -101,7 +117,7 @@ const CustomerRequests = () => {
                 variant="outline"
               >
                 Watch Tutorial
-              </Button>
+              </Button> */}
             </motion.div>
           </>
         ) : null}
@@ -248,6 +264,17 @@ const CustomerRequests = () => {
               >
                 Create Request
               </Button>
+              {showRates && (
+                <Button
+                  icon={Tags}
+                  onClick={() => navigate("/app/customer/rates")}
+                  className="flex items-center gap-2"
+                  variant="outline"
+                >
+                  Check rates
+                </Button>
+              )}
+              {/* Hidden for now; add Play back to the lucide import to restore.
               <Button
                 icon={Play}
                 onClick={() => setPlayTutorial(true)}
@@ -255,7 +282,7 @@ const CustomerRequests = () => {
                 variant="outline"
               >
                 Watch Tutorial
-              </Button>
+              </Button> */}
             </div>
           }
         />

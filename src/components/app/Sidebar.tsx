@@ -8,6 +8,7 @@ import {
   LayoutDashboard,
   LogOut,
   MessageSquare,
+  Radar,
   Receipt,
   ShieldCheck,
   Tags,
@@ -40,18 +41,19 @@ const CUSTOMER_NAV: NavGroup[] = [
   {
     label: "Shipping",
     items: [
+      { name: "Rates", icon: Tags, path: "/app/customer/rates" },
       {
         name: "Freight requests",
         icon: FileSearch,
         path: "/app/customer/requests",
       },
       { name: "Bookings", icon: CalendarCheck, path: "/app/customer/bookings" },
+      { name: "Track & Trace", icon: Radar, path: "/app/customer/track" },
       {
         name: "Schedules",
         icon: CalendarClock,
         path: "/app/customer/schedule",
       },
-      { name: "Rates", icon: Tags, path: "/app/customer/rates" },
       { name: "Documents", icon: FileText, path: "/app/customer/documents" },
       { name: "Invoices", icon: Receipt, path: "/app/customer/invoices" },
     ],
@@ -83,14 +85,15 @@ const ADMIN_NAV: NavGroup[] = [
   {
     label: "Shipping",
     items: [
+      { name: "Rates", icon: Tags, path: "/app/admin/rates" },
       {
         name: "Freight requests",
         icon: FileSearch,
         path: "/app/admin/requests",
       },
       { name: "Bookings", icon: CalendarCheck, path: "/app/admin/bookings" },
+      { name: "Track & Trace", icon: Radar, path: "/app/admin/track" },
       { name: "Schedules", icon: CalendarClock, path: "/app/admin/schedule" },
-      { name: "Rates", icon: Tags, path: "/app/admin/rates" },
       { name: "Documents", icon: FileUp, path: "/app/admin/documents" },
       { name: "Invoices", icon: Receipt, path: "/app/admin/invoices" },
     ],

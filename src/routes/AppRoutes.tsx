@@ -28,6 +28,7 @@ import InvoiceDetails from "../pages/app/shared/InvoiceDetails";
 import RequestDetails from "../pages/app/shared/RequestDetails";
 import Schedules from "../pages/app/shared/Schedules";
 import TicketDetails from "../pages/app/shared/TicketDetails";
+import TrackTrace from "../pages/app/shared/TrackTrace";
 import UserDetails from "../pages/app/shared/UserDetails";
 import ForgotPasswordPage from "../pages/auth/ForgotPasswordPage";
 import LoginPage from "../pages/auth/LoginPage";
@@ -112,6 +113,7 @@ const AppRoutes = createBrowserRouter([
           { path: "bookings", Component: CustomerBookings },
           { path: "bookings/:id", Component: BookingDetails },
           { path: "schedule", Component: Schedules },
+          { path: "track", Component: TrackTrace },
           { path: "rates", Component: CustomerRates },
           { path: "documents", Component: CustomerDocuments },
           { path: "invoices", Component: CustomerInvoices },
@@ -138,6 +140,7 @@ const AppRoutes = createBrowserRouter([
           { path: "bookings", Component: AdminBookings },
           { path: "bookings/:id", Component: BookingDetails },
           { path: "schedule", Component: Schedules },
+          { path: "track", Component: TrackTrace },
           { path: "rates", Component: AdminRates },
           { path: "rates/:id", Component: AdminRateDetails },
           { path: "tickets", Component: Tickets },

@@ -94,6 +94,8 @@ export interface MaerskShipmentEvent {
   vessel?: { name?: string; imo?: string };
   voyage?: string;
   container?: string;
+  // SHIPMENT events only: which document the event is about (BKG = booking)
+  documentType?: string;
   empty?: boolean;
 }
 

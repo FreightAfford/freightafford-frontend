@@ -185,7 +185,9 @@ const LegalPage = ({
             <nav
               ref={contentsRef}
               aria-label="On this page"
-              className="sticky top-24 max-h-[calc(100vh-7rem)] overflow-y-auto pb-6"
+              // Scrolls on short screens without showing a scrollbar; the
+              // list follows the section being read.
+              className="sticky top-24 max-h-[calc(100vh-7rem)] overflow-y-auto pb-6 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
             >
               <p className="font-display mb-3 px-3 text-sm font-semibold text-slate-900">
                 On this page

@@ -88,7 +88,7 @@ const AppRoutes = createBrowserRouter([
       { path: "/", Component: LandingPage },
       { path: "/terms", Component: TermsPage },
       { path: "/privacy", Component: PrivacyPage },
-      // The Freight Rules accepted at sign-up are part of the Terms.
+      // The Freight Rules are now part of the Terms.
       { path: "/freight-rules", loader: () => redirect("/terms") },
 
       // Unauthorized

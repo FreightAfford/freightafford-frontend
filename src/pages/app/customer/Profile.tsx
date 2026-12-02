@@ -418,13 +418,17 @@ const CustomerProfile = () => {
             <dl className="divide-y divide-slate-100">
               <Detail
                 icon={FileCheck2}
-                label="Terms & Conditions accepted"
+                label="Terms of Service accepted"
                 value={formatDate(user?.acceptedTermsAt)}
               />
               <Detail
                 icon={FileCheck2}
-                label="Freight Rules accepted"
-                value={formatDate(user?.acceptedFreightRulesAt)}
+                label="Privacy Policy accepted"
+                // Accounts from before Dec 2026 accepted the old Freight
+                // Rules instead, so they have no date here.
+                value={
+                  formatDate(user?.acceptedPrivacyPolicyAt) ?? "Not recorded"
+                }
               />
             </dl>
           </Panel>

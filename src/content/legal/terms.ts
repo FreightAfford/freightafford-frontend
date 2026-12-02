@@ -1,8 +1,8 @@
 import type { LegalDocument } from "./types";
 
 // Source: FreightAfford_International_Policies_Terms_of_Service.pdf.
-// Sections 3, 5, 6, 7, 11 and 12 are the Freight Rules users accept at
-// sign-up; /freight-rules redirects here.
+// Sections 3, 5, 6, 7, 11 and 12 were the separate Freight Rules; they are
+// now part of the Terms, and /freight-rules redirects here.
 export const TERMS: LegalDocument = {
   title: "Terms of Service",
   effectiveDate: "2026-12-02",

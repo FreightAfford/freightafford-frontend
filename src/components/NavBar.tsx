@@ -297,7 +297,8 @@ const NavBar = ({ adaptive = false }: { adaptive?: boolean }) => {
       )}
     >
       <div className="max-small-tablet:px-4 mx-auto max-w-7xl px-8">
-        <div className="flex h-16 items-center justify-between gap-6">
+        {/* Tighter on small phones so the logo and button fit in 320px. */}
+        <div className="max-small-mobile:gap-3 flex h-16 items-center justify-between gap-6">
           <div className="flex items-center gap-1">
             <button
               onClick={() => setIsOpen(true)}
@@ -316,7 +317,7 @@ const NavBar = ({ adaptive = false }: { adaptive?: boolean }) => {
             <Link to="/" className="flex items-center">
               <Logo
                 className={cn(
-                  "max-small-tablet:ml-0 -ml-3 h-10 transition-colors duration-500",
+                  "max-small-tablet:ml-0 max-small-mobile:h-8 -ml-3 h-10 transition-colors duration-500",
                   surface === "brand" && "text-white",
                 )}
               />

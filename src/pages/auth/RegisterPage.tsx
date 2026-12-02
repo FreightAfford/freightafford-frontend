@@ -88,7 +88,7 @@ const RegisterPage = () => {
       companyAddress: data.companyAddress,
       password: data.password,
       acceptTerms: true,
-      acceptedFreightRules: true,
+      acceptPrivacyPolicy: true,
     };
 
     registerUser(payload, {

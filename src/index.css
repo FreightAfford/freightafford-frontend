@@ -80,6 +80,13 @@
     @apply font-sans text-slate-900 antialiased;
   }
 
+  /* No sideways page scroll on small screens. clip, unlike hidden, doesn't
+     make a scroll container, so sticky bars keep working. */
+  html,
+  body {
+    overflow-x: clip;
+  }
+
   /* Headings and titles use Plus Jakarta Sans; everything else stays Inter.
      For display text that isn't a heading, add the font-display class. */
   h1,

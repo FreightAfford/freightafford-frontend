@@ -10,7 +10,7 @@ interface User {
   email?: string;
   password?: string;
   acceptTerms?: boolean;
-  acceptedFreightRules?: boolean;
+  acceptPrivacyPolicy?: boolean;
   otp?: string;
   // Sent at sign-up.
   phoneNumber?: string;

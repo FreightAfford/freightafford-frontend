@@ -172,10 +172,10 @@ const CustomerRequests = () => {
           headers={[
             { label: "Submitted", key: "createdAt", sortable: true },
             { label: "Route", key: "originPort", sortable: true },
+            { label: "Status", key: "status", sortable: true },
             { label: "Cargo", key: "containerSize", sortable: true },
             { label: "Ready", key: "cargoReadyDate", sortable: true },
-            { label: "Price", key: "proposedPrice", sortable: true },
-            { label: "Status", key: "status", sortable: true },
+            { label: "Commission", key: "agreedCommission", sortable: true },
           ]}
           sortConfig={sortConfig}
           onSort={handleSort}
@@ -200,6 +200,9 @@ const CustomerRequests = () => {
                   <RouteCell {...request} />
                 </TableCell>
                 <TableCell>
+                  <StatusBadge status={request.status} />
+                </TableCell>
+                <TableCell>
                   <StackedCell
                     primary={containersLabel(
                       request.containerQuantity,
@@ -216,13 +219,11 @@ const CustomerRequests = () => {
                 </TableCell>
                 <TableCell>
                   <PriceCell
+                    commission={request.agreedCommission}
                     proposed={request.proposedPrice}
                     counter={request.adminCounterPrice}
                     status={request.status}
                   />
-                </TableCell>
-                <TableCell>
-                  <StatusBadge status={request.status} />
                 </TableCell>
               </TableRow>
             ))}

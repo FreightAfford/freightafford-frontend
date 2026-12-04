@@ -103,11 +103,11 @@ const AdminBookings = () => {
           headers={[
             { label: "Booking", key: "bookingNumber", sortable: true },
             { label: "Customer", key: "customerName", sortable: true },
+            { label: "Status", key: "status", sortable: true },
             "Route",
             "Cargo",
             { label: "Carrier", key: "shippingLine", sortable: true },
             { label: "Sailing / ETA", key: "sailingDate", sortable: true },
-            { label: "Status", key: "status", sortable: true },
           ]}
           sortConfig={sortConfig}
           onSort={handleSort}
@@ -138,6 +138,15 @@ const AdminBookings = () => {
                     />
                   </TableCell>
                   <TableCell>
+                    <StatusBadge
+                      status={
+                        booking.status === "awaiting_confirmation"
+                          ? "pending"
+                          : booking.status
+                      }
+                    />
+                  </TableCell>
+                  <TableCell>
                     <RouteCell {...booking.freightRequest} />
                   </TableCell>
                   <TableCell>
@@ -148,15 +157,6 @@ const AdminBookings = () => {
                   </TableCell>
                   <TableCell>
                     <SailingCell booking={booking} />
-                  </TableCell>
-                  <TableCell>
-                    <StatusBadge
-                      status={
-                        booking.status === "awaiting_confirmation"
-                          ? "pending"
-                          : booking.status
-                      }
-                    />
                   </TableCell>
                 </TableRow>
               );

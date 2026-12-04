@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import cn from "../../utils/cn";
 import { containersLabel, money } from "../../utils/format";
 
-// Cell contents shared by the request and booking tables. Each renders inside
+// Cell contents shared by the request, booking and invoice tables. Each renders inside
 // a TableCell, so they only handle the two-line layout and fallbacks.
 
 const Muted = ({ children }: { children: ReactNode }) => (
@@ -83,17 +83,33 @@ export const RouteCell = ({
   );
 };
 
-// The customer's price, or the counter offer with their price struck out.
+// The agreed commission (with any counter offer under it). Older requests
+// have no commission: their price, or the counter offer with their price
+// struck out.
 export const PriceCell = ({
+  commission,
   proposed,
   counter,
   status,
 }: {
+  commission?: number;
   proposed?: number;
   counter?: number;
   status?: string;
 }) => {
   const isCountered = status === "countered" && typeof counter === "number";
+
+  if (typeof commission === "number")
+    return (
+      <div>
+        <p className="font-semibold text-slate-900">{money(commission)}</p>
+        {isCountered && (
+          <p className="mt-0.5 text-xs text-purple-700" title="Counter offer">
+            Counter {money(counter)}
+          </p>
+        )}
+      </div>
+    );
 
   if (!isCountered)
     return (
@@ -182,6 +198,46 @@ export const SailingCell = ({ booking }: { booking: any }) => (
     date={booking.sailingDate}
     secondary={
       booking.eta ? `ETA ${moment(booking.eta).format("ll")}` : undefined
+    }
+  />
+);
+
+// Invoice rows.
+
+const twoDp = (value?: number) =>
+  typeof value === "number"
+    ? value.toLocaleString(undefined, {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+      })
+    : "—";
+
+export const InvoiceRefCell = ({ invoice }: { invoice: any }) => (
+  <StackedCell
+    primary={invoice.invoiceNumber}
+    primaryClassName="text-brand font-semibold"
+    secondary={`${invoice.kind === "commission" ? "Commission" : "Uploaded"} · ${moment(invoice.createdAt).format("ll")}`}
+  />
+);
+
+export const InvoiceBookingCell = ({ invoice }: { invoice: any }) => {
+  const carrierNo =
+    invoice.carrierBookingNumber || invoice.booking?.carrierBookingNumber;
+  return (
+    <StackedCell
+      primary={invoice.booking?.bookingNumber ?? <Muted>—</Muted>}
+      secondary={carrierNo ? `Carrier No. ${carrierNo}` : undefined}
+    />
+  );
+};
+
+export const InvoiceAmountCell = ({ invoice }: { invoice: any }) => (
+  <StackedCell
+    primary={`$${twoDp(invoice.amount)}`}
+    secondary={
+      invoice.kind === "commission" && typeof invoice.amountNgn === "number"
+        ? `NGN ${twoDp(invoice.amountNgn)}`
+        : undefined
     }
   />
 );

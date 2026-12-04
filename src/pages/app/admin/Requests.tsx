@@ -168,11 +168,11 @@ const AdminRequests = () => {
           headers={[
             { label: "Submitted", key: "createdAt", sortable: true },
             { label: "Customer", key: "customerName", sortable: true },
+            { label: "Status", key: "status", sortable: true },
             { label: "Route", key: "originPort", sortable: true },
             { label: "Cargo", key: "containerSize", sortable: true },
             { label: "Ready", key: "cargoReadyDate", sortable: true },
-            { label: "Price", key: "proposedPrice", sortable: true },
-            { label: "Status", key: "status", sortable: true },
+            { label: "Commission", key: "agreedCommission", sortable: true },
           ]}
           sortConfig={sortConfig}
           onSort={handleSort}
@@ -206,6 +206,19 @@ const AdminRequests = () => {
                     />
                   </TableCell>
                   <TableCell>
+                    <div className="flex items-center gap-1.5">
+                      <StatusBadge status={request.status} />
+                      {request.batchId && (
+                        <span
+                          className="bg-mist text-harbour rounded-md px-1.5 py-0.5 text-[10px] font-semibold tracking-wide uppercase"
+                          title={`Part of a batch of ${request.batchSize ?? "several"} requests`}
+                        >
+                          Batch
+                        </span>
+                      )}
+                    </div>
+                  </TableCell>
+                  <TableCell>
                     <RouteCell {...request} />
                   </TableCell>
                   <TableCell>
@@ -225,23 +238,11 @@ const AdminRequests = () => {
                   </TableCell>
                   <TableCell>
                     <PriceCell
+                      commission={request.agreedCommission}
                       proposed={request.proposedPrice}
                       counter={request.adminCounterPrice}
                       status={request.status}
                     />
-                  </TableCell>
-                  <TableCell>
-                    <div className="flex items-center gap-1.5">
-                      <StatusBadge status={request.status} />
-                      {request.batchId && (
-                        <span
-                          className="bg-mist text-harbour rounded-md px-1.5 py-0.5 text-[10px] font-semibold tracking-wide uppercase"
-                          title={`Part of a batch of ${request.batchSize ?? "several"} requests`}
-                        >
-                          Batch
-                        </span>
-                      )}
-                    </div>
                   </TableCell>
                 </TableRow>
               );

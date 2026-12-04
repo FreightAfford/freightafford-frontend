@@ -37,6 +37,8 @@ const getStatusStyles = (s: string) => {
     case "closed":
     case "rejected":
       return "bg-rose-50 text-rose-700 ring-rose-600/20 before:bg-rose-500";
+    case "awaiting_verification":
+      return "bg-sky-50 text-sky-700 ring-sky-600/20 before:bg-sky-500";
     case "countered":
       return "bg-purple-50 text-purple-700 ring-purple-600/20 before:bg-purple-500";
     default:

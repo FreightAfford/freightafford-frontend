@@ -1,20 +1,24 @@
-import { Download, FileText, Plus, Ship } from "lucide-react";
-import moment from "moment";
-import { Link, useNavigate } from "react-router";
+import { Plus, Ship } from "lucide-react";
+import { motion } from "motion/react";
+import { useNavigate } from "react-router";
 import StatusBadge from "../../../components/app/StatusBadge";
 import { Table, TableCell, TableRow } from "../../../components/app/Table";
+import {
+  InvoiceAmountCell,
+  InvoiceBookingCell,
+  InvoiceRefCell,
+} from "../../../components/app/TableCells";
 import Button from "../../../components/Button";
 import EmptyState from "../../../components/EmptyState";
 import ErrorState from "../../../components/ErrorState";
 import SmallLoader from "../../../components/SmallLoader";
 import { useGetInvoicesByCustomer } from "../../../hooks/useInvoiceService";
+import { stagger } from "../../../utils/motion";
 
 const CustomerInvoices = () => {
   const navigate = useNavigate();
   const { invoices, isPending, error, refetch, isRefetching } =
     useGetInvoicesByCustomer();
-
-  if (isPending || isRefetching) return <SmallLoader />;
 
   if (error)
     return (
@@ -25,82 +29,67 @@ const CustomerInvoices = () => {
       />
     );
 
+  const hasInvoices = invoices?.length > 0;
+
   return (
     <>
-      <div className="mb-8">
-        {invoices.length > 0 ? (
-          <>
-            <h1 className="text-2xl font-bold text-slate-900">Invoice</h1>
+      {(isPending || hasInvoices) && (
+        <>
+          <motion.div {...stagger(0)} className="mb-8">
+            <h1 className="text-2xl font-bold text-slate-900">
+              Invoices{hasInvoices ? ` (${invoices.length})` : ""}
+            </h1>
             <p className="mt-1 text-slate-500">
-              Access and download your shipping invoice.
+              Your invoices, what's due and how to pay.
             </p>
-          </>
-        ) : null}
-      </div>
+          </motion.div>
 
-      {invoices.length > 0 ? (
-        <div className="overflow-hidden rounded-2xl border border-slate-100 bg-white shadow-sm">
-          <Table
-            headers={[
-              "S/N",
-              "Invoice #",
-              "Booking #",
-              "Amount",
-              "Status",
-              "Due Date",
-              "Action",
-            ]}
+          <motion.div
+            {...stagger(1)}
+            className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm"
           >
-            {invoices.map((invoice: any, index: number) => (
-              <TableRow
-                key={invoice._id}
-                onClick={() =>
-                  navigate(`/app/customer/invoices/${invoice.booking._id}`)
-                }
-              >
-                <TableCell>{(index + 1).toString().padStart(2, "0")}</TableCell>
-                <TableCell className="text-brand font-medium">
-                  <div className="flex items-center gap-2">
-                    <FileText className="h-5 w-5" />
-                    {invoice.invoiceNumber}
-                  </div>
-                </TableCell>
-                <TableCell className="font-medium">
-                  {invoice.booking.bookingNumber}
-                </TableCell>
-                <TableCell>${invoice.amount.toLocaleString()}</TableCell>
-                <TableCell>
-                  <StatusBadge
-                    status={
-                      invoice.status === "awaiting_verification"
-                        ? "pending"
-                        : invoice.status
+            <Table headers={["Invoice", "Booking", "Status", "Amount"]}>
+              {!isPending &&
+                !isRefetching &&
+                invoices.map((invoice: any) => (
+                  <TableRow
+                    key={invoice._id}
+                    onClick={() =>
+                      navigate(`/app/customer/invoices/${invoice._id}`)
                     }
-                  />
-                </TableCell>
-                <TableCell>{moment(invoice.dueDate).format("ll")}</TableCell>
-                <TableCell>
-                  <Link
-                    to={invoice.documentUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-brand flex items-center gap-2 font-medium hover:underline"
-                    title="Download Invoice"
                   >
-                    <Download className="h-5 w-5" /> Download
-                  </Link>
-                </TableCell>
-              </TableRow>
-            ))}
-          </Table>
-        </div>
-      ) : null}
+                    <TableCell>
+                      <InvoiceRefCell invoice={invoice} />
+                    </TableCell>
+                    <TableCell>
+                      <InvoiceBookingCell invoice={invoice} />
+                    </TableCell>
+                    <TableCell>
+                      <StatusBadge status={invoice.status} />
+                    </TableCell>
+                    <TableCell>
+                      <InvoiceAmountCell invoice={invoice} />
+                    </TableCell>
+                  </TableRow>
+                ))}
+            </Table>
 
-      {!invoices?.length && (
+            {(isPending || isRefetching) && (
+              <div className="bg-white p-10">
+                <div className="flex items-center justify-center gap-2 text-slate-500">
+                  <SmallLoader /> {isPending ? "Loading..." : "Refreshing..."}
+                </div>
+              </div>
+            )}
+          </motion.div>
+        </>
+      )}
+
+      {!isPending && !hasInvoices && (
         <EmptyState
           icon={<Ship className="text-brand h-10 w-10" />}
-          title="No Available Invoices Yet"
-          description="You don't have any bookings made on Freightafford. Yet to receive invoices through Bookings. Create a Freight Request."
+          title="No Invoices Yet"
+          description="Your commission invoice arrives here, and by email, when your shipment sails."
           action={
             <Button
               icon={Plus}

@@ -2,6 +2,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { FileText, Hash, Send, Upload, X } from "lucide-react";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
+import { useConfirm } from "../../hooks/useConfirm";
 import { useSubmitProofPayment } from "../../hooks/useInvoiceService";
 import { formatFileSize } from "../../utils/helpers";
 import {
@@ -13,16 +14,15 @@ import Input from "../Input";
 
 interface SubmitPaymentProofProps {
   onCancel: () => void;
-  bookingId: string;
   invoice: { invoiceId: string; invoiceNumber: string };
 }
 
 const SubmitPaymentProofForm = ({
-  bookingId,
   onCancel,
   invoice,
 }: SubmitPaymentProofProps) => {
-  const { submitProof, isPending } = useSubmitProofPayment(bookingId);
+  const { submitProof, isPending } = useSubmitProofPayment();
+  const { confirm, ConfirmDialog } = useConfirm();
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const {
     register,
@@ -36,7 +36,43 @@ const SubmitPaymentProofForm = ({
     mode: "onChange",
   });
 
-  const onSubmitPaymentProof = (data: submitPaymentFormValues) =>
+  const onSubmitPaymentProof = async (data: submitPaymentFormValues) => {
+    const ok = await confirm({
+      title: "Submit payment proof?",
+      message: (
+        <>
+          Your proof for invoice{" "}
+          <span className="font-semibold text-slate-900">
+            {invoice.invoiceNumber}
+          </span>{" "}
+          goes to our team to check. You can't change it after sending.
+        </>
+      ),
+      details: (
+        <dl className="space-y-1 text-sm">
+          <div className="flex justify-between gap-4">
+            <dt className="text-slate-500">Reference</dt>
+            <dd className="font-medium break-all text-slate-900">
+              {data.paymentReference}
+            </dd>
+          </div>
+          {selectedFile && (
+            <div className="flex justify-between gap-4">
+              <dt className="text-slate-500">Document</dt>
+              <dd className="truncate font-medium text-slate-900">
+                {selectedFile.name}
+              </dd>
+            </div>
+          )}
+        </dl>
+      ),
+      confirmText: "Submit proof",
+      cancelText: "Keep editing",
+      variant: "primary",
+      icon: Send,
+    });
+    if (!ok) return;
+
     submitProof(
       { invoiceId: invoice.invoiceId, data },
       {
@@ -47,6 +83,8 @@ const SubmitPaymentProofForm = ({
         },
       },
     );
+  };
+
   return (
     <form onSubmit={handleSubmit(onSubmitPaymentProof)} className="space-y-6">
       <div className="bg-brand/5 border-brand/10 mb-6 rounded-xl border p-4">
@@ -157,6 +195,7 @@ const SubmitPaymentProofForm = ({
           Submit Payment
         </Button>
       </div>
+      {ConfirmDialog}
     </form>
   );
 };

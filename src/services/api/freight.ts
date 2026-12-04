@@ -110,7 +110,7 @@ export const respondToCounterApi = async ({
 export const acceptFreightRequestApi = async (id: string) => {
   try {
     const res = await apiClient.patch(`/freight-request/admin/${id}/accept`);
-    return res.data.data;
+    return { ...res.data.data, emailSent: res.data.emailSent };
   } catch (error) {
     if (error instanceof AxiosError) throw error.response?.data;
     if (error instanceof Error) throw error.message;

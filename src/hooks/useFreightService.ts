@@ -137,8 +137,13 @@ export const useAcceptFreightRequest = (id: string) => {
 
   const { mutate: acceptFreight, isPending } = useMutation({
     mutationFn: acceptFreightRequestApi,
-    onSuccess: () => {
-      toast.success("Freight request accepted");
+    onSuccess: (res) => {
+      // Accepted either way; the email to the customer may not have gone.
+      if (res?.emailSent === false)
+        toast.warning(
+          "Freight request accepted, but the email to the customer failed to send.",
+        );
+      else toast.success("Freight request accepted");
 
       queryClient.invalidateQueries({ queryKey: ["freightRequest", id] });
       queryClient.invalidateQueries({ queryKey: ["adminFreightRequests"] });

@@ -137,6 +137,10 @@ const BookingDetails = () => {
   const { confirm, ConfirmDialog } = useConfirm();
   const { booking, isPending, sbError } = useGetSingleBooking(id!);
   const { isPending: isLoading, invoice } = useGetInvoiceByBooking(id!);
+  const { invoice: commissionInvoice } = useGetInvoiceByBooking(
+    id!,
+    "commission",
+  );
   // Live tracking is for verified businesses; requests and bookings aren't.
   // Staff always see it. While the customer's status loads, nothing shows.
   const customerView = user?.role === "customer";
@@ -406,45 +410,86 @@ const BookingDetails = () => {
             <Panel title="Price" icon={DollarSign} index={2}>
               <div className="space-y-3">
                 <Row
-                  label="Customer's offer"
-                  value={money(request.proposedPrice)}
-                />
-                {request.adminCounterPrice && (
-                  <Row
-                    label="Counter offer"
-                    value={money(request.adminCounterPrice)}
-                  />
-                )}
-                <div className="border-t border-slate-100 pt-3">
-                  <Row
-                    strong
-                    label="Agreed price"
-                    value={
+                  strong
+                  label="Agreed commission"
+                  value={
+                    typeof request.agreedCommission === "number" ? (
                       <>
-                        {money(agreedPrice)}
+                        {money(request.agreedCommission)}
                         <span className="ml-1 text-xs font-medium text-slate-400">
                           USD
                         </span>
                       </>
-                    }
-                  />
-                </div>
+                    ) : (
+                      <span className="text-slate-400">Not given</span>
+                    )
+                  }
+                />
+                {/* Older requests carry a price; counter offers still do. */}
+                {!!agreedPrice && (
+                  <div className="space-y-3 border-t border-slate-100 pt-3">
+                    {typeof request.proposedPrice === "number" && (
+                      <Row
+                        label="Customer's offer"
+                        value={money(request.proposedPrice)}
+                      />
+                    )}
+                    {request.adminCounterPrice && (
+                      <Row
+                        label="Counter offer"
+                        value={money(request.adminCounterPrice)}
+                      />
+                    )}
+                    <div className="border-t border-slate-100 pt-3">
+                      <Row
+                        strong
+                        label="Agreed price"
+                        value={
+                          <>
+                            {money(agreedPrice)}
+                            <span className="ml-1 text-xs font-medium text-slate-400">
+                              USD
+                            </span>
+                          </>
+                        }
+                      />
+                    </div>
+                  </div>
+                )}
               </div>
               {isLoading ? (
                 <div className="mt-4">
                   <SmallLoader />
                 </div>
-              ) : invoice ? (
-                <Button
-                  icon={Receipt}
-                  variant="outline"
-                  className="mt-4 h-10 w-full rounded-xl font-semibold"
-                  onClick={() =>
-                    navigate(`/app/${user.role}/invoices/${booking._id}`)
-                  }
-                >
-                  View invoice
-                </Button>
+              ) : invoice || commissionInvoice ? (
+                <div className="mt-4 space-y-2">
+                  {invoice && (
+                    <Button
+                      icon={Receipt}
+                      variant="outline"
+                      className="h-10 w-full rounded-xl font-semibold"
+                      onClick={() =>
+                        navigate(`/app/${user.role}/invoices/${invoice._id}`)
+                      }
+                    >
+                      View invoice
+                    </Button>
+                  )}
+                  {commissionInvoice && (
+                    <Button
+                      icon={Receipt}
+                      variant="outline"
+                      className="h-10 w-full rounded-xl font-semibold"
+                      onClick={() =>
+                        navigate(
+                          `/app/${user.role}/invoices/${commissionInvoice._id}`,
+                        )
+                      }
+                    >
+                      View commission invoice
+                    </Button>
+                  )}
+                </div>
               ) : (
                 <p className="mt-4 text-sm text-slate-500">
                   No invoice has been issued yet.

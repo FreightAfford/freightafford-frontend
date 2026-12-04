@@ -30,9 +30,26 @@ export const uploadInvoiceApi = async ({
   }
 };
 
-export const getInvoiceByBookingApi = async (bookingId: string) => {
+export type InvoiceKind = "manual" | "commission";
+
+export const getInvoiceApi = async (invoiceId: string) => {
   try {
-    const response = await apiClient.get(`/invoice/booking/${bookingId}`);
+    const response = await apiClient.get(`/invoice/${invoiceId}`);
+    return response.data.data;
+  } catch (error) {
+    if (error instanceof AxiosError) throw error.response?.data;
+    if (error instanceof Error) throw error.message;
+  }
+};
+
+export const getInvoiceByBookingApi = async (
+  bookingId: string,
+  kind: InvoiceKind = "manual",
+) => {
+  try {
+    const response = await apiClient.get(`/invoice/booking/${bookingId}`, {
+      params: kind === "commission" ? { kind } : undefined,
+    });
     return response.data.data;
   } catch (error) {
     if (error instanceof AxiosError) throw error.response?.data;

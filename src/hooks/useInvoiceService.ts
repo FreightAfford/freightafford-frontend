@@ -2,7 +2,9 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "react-toastify";
 import {
   getAllInvoices,
+  getInvoiceApi,
   getInvoiceByBookingApi,
+  type InvoiceKind,
   getInvoicesByCustomer,
   submitPaymentProofApi,
   uploadInvoiceApi,
@@ -23,14 +25,31 @@ export const useUploadInvoice = (bookingId: string) => {
   return { uploadInvoice, isPending };
 };
 
-export const useGetInvoiceByBooking = (bookingId: string) => {
+export const useGetInvoice = (invoiceId: string) => {
   const {
     data: invoice,
     isPending,
     error,
   } = useQuery({
-    queryKey: ["invoice", bookingId],
-    queryFn: () => getInvoiceByBookingApi(bookingId),
+    queryKey: ["invoice", invoiceId],
+    queryFn: () => getInvoiceApi(invoiceId),
+    enabled: !!invoiceId,
+  });
+
+  return { invoice, isPending, error };
+};
+
+export const useGetInvoiceByBooking = (
+  bookingId: string,
+  kind: InvoiceKind = "manual",
+) => {
+  const {
+    data: invoice,
+    isPending,
+    error,
+  } = useQuery({
+    queryKey: ["invoice", bookingId, kind],
+    queryFn: () => getInvoiceByBookingApi(bookingId, kind),
     enabled: !!bookingId,
     // No invoice yet comes back as a 404; that's an answer, not a failure.
     retry: false,
@@ -63,13 +82,14 @@ export const useGetAllInvoices = () => {
   return { invoices, isPending, error, refetch, isRefetching };
 };
 
-export const useSubmitProofPayment = (bookingId: string) => {
+export const useSubmitProofPayment = () => {
   const queryClient = useQueryClient();
 
   const { mutate: submitProof, isPending } = useMutation({
     mutationFn: submitPaymentProofApi,
     onSuccess: (res) => {
-      queryClient.invalidateQueries({ queryKey: ["invoice", bookingId] });
+      // Invoice pages are keyed by invoice id, booking pages by booking id.
+      queryClient.invalidateQueries({ queryKey: ["invoice"] });
       queryClient.invalidateQueries({ queryKey: ["invoices"] });
       toast.success(res.message);
     },
@@ -79,12 +99,12 @@ export const useSubmitProofPayment = (bookingId: string) => {
   return { submitProof, isPending };
 };
 
-export const useVerifyPayment = (bookingId: string) => {
+export const useVerifyPayment = () => {
   const queryClient = useQueryClient();
   const { mutate: verify, isPending } = useMutation({
     mutationFn: verifyPaymentApi,
     onSuccess: (res) => {
-      queryClient.invalidateQueries({ queryKey: ["invoice", bookingId] });
+      queryClient.invalidateQueries({ queryKey: ["invoice"] });
       queryClient.invalidateQueries({ queryKey: ["invoices"] });
       toast.success(res.message);
     },

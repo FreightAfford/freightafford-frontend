@@ -41,7 +41,7 @@ import {
   useVerifyPayment,
 } from "../../../hooks/useInvoiceService";
 import cn from "../../../utils/cn";
-import { CONTACT_EMAIL } from "../../../utils/contact";
+import { INVOICE_CONTACT_EMAIL } from "../../../utils/contact";
 import { initials } from "../../../utils/format";
 
 const day = (value?: string) =>
@@ -173,7 +173,7 @@ const InvoiceDetails = () => {
                 <span className="font-semibold text-slate-900">
                   {invoice.invoiceNumber}
                 </span>{" "}
-                was rejected. They can&apos;t submit new proof for this invoice.
+                was rejected. They can then submit new proof.
               </>
             ),
             details: amounts,
@@ -259,15 +259,16 @@ const InvoiceDetails = () => {
             title="Payment rejected"
           >
             {isAdmin ? (
-              "The customer was told by email."
+              "The customer was told by email and can submit new proof."
             ) : (
               <>
-                We couldn&apos;t confirm your payment. Contact us at{" "}
+                We couldn&apos;t confirm your payment. Check the transfer and
+                submit new proof, or contact us at{" "}
                 <a
-                  href={`mailto:${CONTACT_EMAIL}`}
+                  href={`mailto:${INVOICE_CONTACT_EMAIL}`}
                   className="font-semibold underline"
                 >
-                  {CONTACT_EMAIL}
+                  {INVOICE_CONTACT_EMAIL}
                 </a>
                 .
               </>
@@ -319,15 +320,17 @@ const InvoiceDetails = () => {
                 Download PDF
               </Button>
             )}
-            {!isAdmin && invoice.status === "pending" && (
-              <Button
-                icon={File}
-                className="rounded-xl"
-                onClick={() => setIsSubmitProofModalOpen(true)}
-              >
-                Submit payment proof
-              </Button>
-            )}
+            {!isAdmin &&
+              (invoice.status === "pending" ||
+                invoice.status === "rejected") && (
+                <Button
+                  icon={File}
+                  className="rounded-xl"
+                  onClick={() => setIsSubmitProofModalOpen(true)}
+                >
+                  Submit payment proof
+                </Button>
+              )}
             {isAdmin && invoice.status === "awaiting_verification" && (
               <>
                 <Button

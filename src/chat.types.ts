@@ -33,7 +33,8 @@ export interface LinkedFreightRequest {
   status: string;
   containerSize: string;
   containerQuantity: number;
-  proposedPrice: number;
+  proposedPrice?: number;
+  agreedCommission?: number;
   adminCounterPrice?: number;
 }
 

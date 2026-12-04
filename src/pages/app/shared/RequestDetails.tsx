@@ -355,35 +355,58 @@ const RequestDetails = () => {
           <Panel title="Price" icon={DollarSign} index={1}>
             <div className="space-y-3">
               <Row
-                label={isCustomer ? "Your offer" : "Customer's offer"}
-                value={money(request.proposedPrice)}
-              />
-              <Row
-                label="Counter offer"
+                strong
+                label="Agreed commission"
                 value={
-                  request.adminCounterPrice ? (
-                    money(request.adminCounterPrice)
-                  ) : (
-                    <span className="text-slate-400">None</span>
-                  )
-                }
-              />
-              <div className="border-t border-slate-100 pt-3">
-                <Row
-                  strong
-                  label={
-                    request.status === "accepted" ? "Agreed price" : "Total"
-                  }
-                  value={
+                  typeof request.agreedCommission === "number" ? (
                     <>
-                      {money(total)}
+                      {money(request.agreedCommission)}
                       <span className="ml-1 text-xs font-medium text-slate-400">
                         USD
                       </span>
                     </>
-                  }
-                />
-              </div>
+                  ) : (
+                    <span className="text-slate-400">Not given</span>
+                  )
+                }
+              />
+              {/* Older requests carry a price; counter offers still do. */}
+              {total > 0 && (
+                <div className="space-y-3 border-t border-slate-100 pt-3">
+                  {typeof request.proposedPrice === "number" && (
+                    <Row
+                      label={isCustomer ? "Your offer" : "Customer's offer"}
+                      value={money(request.proposedPrice)}
+                    />
+                  )}
+                  <Row
+                    label="Counter offer"
+                    value={
+                      request.adminCounterPrice ? (
+                        money(request.adminCounterPrice)
+                      ) : (
+                        <span className="text-slate-400">None</span>
+                      )
+                    }
+                  />
+                  <div className="border-t border-slate-100 pt-3">
+                    <Row
+                      strong
+                      label={
+                        request.status === "accepted" ? "Agreed price" : "Total"
+                      }
+                      value={
+                        <>
+                          {money(total)}
+                          <span className="ml-1 text-xs font-medium text-slate-400">
+                            USD
+                          </span>
+                        </>
+                      }
+                    />
+                  </div>
+                </div>
+              )}
             </div>
           </Panel>
 

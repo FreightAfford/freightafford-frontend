@@ -21,9 +21,9 @@ export const freightRequestSchema = z
       .number("Add cargo weight")
       .positive("Cargo weight must be greater than 0"),
     cargoReadyDate: z.string().min(1, "Cargo ready date is required"),
-    proposedPrice: z
-      .number("Add proposed price")
-      .positive("Proposed price must be greater than 0"),
+    agreedCommission: z
+      .number("Add the agreed commission")
+      .positive("Agreed commission must be greater than 0"),
     notes: z.string().optional(),
     containerSize: z.enum(
       ["20ft Std", "40ft Std", "40ft HC", "45ft HC"],

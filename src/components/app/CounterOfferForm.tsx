@@ -10,6 +10,7 @@ import {
 import Button from "../Button";
 import Input from "../Input";
 import Textarea from "../Textarea";
+import { money } from "../../utils/format";
 
 const CounterOfferForm = ({
   request,
@@ -48,9 +49,13 @@ const CounterOfferForm = ({
   return (
     <form onSubmit={handleSubmit(onCounterFreight)} className="space-y-6">
       <div className="mb-6 rounded-xl border border-slate-100 bg-slate-50 p-4">
-        <p className="text-slate-500">Customer's Proposed Price</p>
+        <p className="text-slate-500">
+          {typeof request?.proposedPrice === "number"
+            ? "Customer's Proposed Price"
+            : "Agreed Commission"}
+        </p>
         <p className="text-2xl font-bold text-slate-900">
-          ${request?.proposedPrice.toLocaleString()}
+          {money(request?.proposedPrice ?? request?.agreedCommission)}
         </p>
       </div>
       <Input

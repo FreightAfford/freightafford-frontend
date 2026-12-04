@@ -352,28 +352,24 @@ const FreightRequestForm = ({
       </FieldGroup>
 
       <FieldGroup
-        title="Your offer"
-        description={
-          rate
-            ? "Propose a price in USD for the whole shipment, using the contract rate above as your guide. We will accept it or send you a counter-offer."
-            : "Name your price. We will accept it or send you a counter-offer."
-        }
+        title="Commission"
+        description="The commission you agreed with Freightafford for this destination, in USD for the whole shipment. We check it before we book."
       >
         <div className="max-medium-mobile:grid-cols-1 grid grid-cols-2 gap-5">
           <Input
             icon={DollarSign}
-            label="Proposed price"
+            label="Agreed commission"
             type="number"
             min={0}
             inputMode="decimal"
-            placeholder="e.g. 2500"
+            placeholder="e.g. 250"
             endAdornment={
               <span className="pr-2.5 text-sm font-medium text-slate-400">
                 USD
               </span>
             }
-            {...register("proposedPrice", { valueAsNumber: true })}
-            error={errors.proposedPrice?.message}
+            {...register("agreedCommission", { valueAsNumber: true })}
+            error={errors.agreedCommission?.message}
             disabled={isPending}
           />
 

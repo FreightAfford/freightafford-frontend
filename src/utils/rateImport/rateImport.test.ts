@@ -595,6 +595,43 @@ describe("Maersk quote export", () => {
       /1 free time row couldn't be read/,
     );
   });
+
+  it("keeps the free time type short when Maersk adds a sentence after the bracket", async () => {
+    const p = await parseFile(
+      "q.xlsx",
+      await quote(
+        [{ discharge: "Naples, NA, Italy", code: "BAS", r40: "1200" }],
+        {
+          "D&D Freetime Details": [
+            [
+              "Direction",
+              "Country",
+              "Location",
+              "D&D Type",
+              "Equipment",
+              "Total Freetime",
+              "Commodity Name",
+            ],
+            [
+              "Import",
+              "Italy",
+              "Naples",
+              "Combined (Excluding Storage invoiced separately by Terminal) The terminal will not bill this directly; Maersk will handle the billing on behalf of the terminal",
+              "40DRY",
+              "14",
+              "MINE_IRO_ORE_OTH_MET",
+            ],
+          ],
+        },
+      ),
+    );
+    const ft = find(p, "Apapa", "Naples", "40ft Std")!.freeTime[0];
+    assert.equal(ft.type, "Combined");
+    assert.equal(
+      ft.note,
+      "Excluding storage invoiced separately by terminal. The terminal will not bill this directly; Maersk will handle the billing on behalf of the terminal",
+    );
+  });
 });
 
 // ---- The real Maersk quote --------------------------------------------------

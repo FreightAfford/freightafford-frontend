@@ -41,10 +41,18 @@ const parsePrice = (value: string) => {
 
 // "Combined (Excluding Storage invoiced separately by Maersk)"
 //   → type "Combined", note "Excluding storage invoiced separately by Maersk"
+// Text after the bracket joins the note: "Combined (Excluding …) The
+// terminal will not bill this directly; …" → note "Excluding …. The …".
 const splitType = (value: string) => {
-  const m = value.match(/^([^(]+?)\s*\((.+)\)\s*$/);
+  const m = value.match(/^([^(]+?)\s*\(([^)]*)\)\s*(.*)$/);
   const type = sentenceCase(m ? m[1] : value);
-  const note = m ? sentenceCase(m[2]).replace(/\bmaersk\b/gi, "Maersk") : "";
+  const parts = m
+    ? [m[2], m[3]].map((p) => sentenceCase(p.trim().replace(/[.;,]+$/, "")))
+    : [];
+  const note = parts
+    .filter(Boolean)
+    .join(". ")
+    .replace(/\bmaersk\b/gi, "Maersk");
   return { type, note: note || undefined };
 };
 

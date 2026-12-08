@@ -11,6 +11,7 @@ import {
   deleteRateApi,
   expireRateApi,
   getRateApi,
+  getRateCommoditiesApi,
   getRateLanesApi,
   getRateRequestsApi,
   getRatesApi,
@@ -32,6 +33,7 @@ const RATE_KEYS = [
   ["rate"],
   ["rateSearch"],
   ["rateLanes"],
+  ["rateCommodities"],
   ["rateRequests"],
 ];
 
@@ -64,13 +66,23 @@ export const useSearchRates = (params: RateSearchParams) => {
     total: data?.total ?? 0,
     totalAll: data?.totalAll ?? 0,
     months: data?.months ?? [],
-    request: data?.request ?? null,
+    requests: data?.requests ?? [],
     isPending,
     isFetching,
     isRefetching: isFetching && isPlaceholderData,
     error: error as ApiError,
     refetch,
   };
+};
+
+// Every commodity we price, for the search's commodity choice.
+export const useRateCommodities = () => {
+  const { data, isPending, error } = useQuery({
+    queryKey: ["rateCommodities"],
+    queryFn: getRateCommoditiesApi,
+    staleTime: 5 * 60 * 1000,
+  });
+  return { commodities: data ?? [], isPending, error: error as ApiError };
 };
 
 export const useGetRateLanes = (enabled = true, month?: string) => {

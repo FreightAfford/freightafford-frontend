@@ -187,6 +187,16 @@ export const shortPeriod = (validFrom: string, validTo: string) => {
     : `${from.format("D MMM")} – ${to.format("D MMM")}`;
 };
 
+// The same commodity: by Maersk code when both have one, else by name
+// (case and spacing aside), as the server matches them.
+export const sameCommodity = (
+  a: { code?: string; name: string },
+  b: { code?: string; name: string },
+) => {
+  const norm = (s: string) => s.trim().toLowerCase().replace(/\s+/g, " ");
+  return a.code && b.code ? a.code === b.code : norm(a.name) === norm(b.name);
+};
+
 // "Shanghai, China"
 export const portLabel = (port: { city: string; country: string }) =>
   `${port.city}, ${port.country}`;

@@ -49,7 +49,11 @@ const AdminRates = () => {
       initial: {
         origin: request.origin,
         destination: request.destination,
-        commodity: request.commodity,
+        // As editing a rate saved without a Maersk code does
+        commodity: {
+          code: request.commodity.code ?? "",
+          name: request.commodity.name,
+        },
         containerSize: request.containerSize,
       },
     });

@@ -80,11 +80,18 @@ export interface RateCommodity {
   name: string;
 }
 
+// A commodity we price: one on a saved rate, with Maersk's code when the
+// rate has one. The rate search and rate requests use these.
+export interface PricedCommodity {
+  code?: string;
+  name: string;
+}
+
 export interface RateRequest {
   _id: string;
   origin: RatePort;
   destination: RatePort;
-  commodity: RateCommodity;
+  commodity: PricedCommodity;
   containerSize?: RateContainerSize; // none = any size
   note?: string;
   customer: { name: string; company?: string; email: string };
@@ -96,7 +103,7 @@ export interface RateRequest {
 export type RateRequestInput = {
   origin: RatePort;
   destination: RatePort;
-  commodity: RateCommodity;
+  commodity: PricedCommodity;
   containerSize?: RateContainerSize;
   note?: string;
 };
@@ -134,9 +141,9 @@ export interface RateSearchResult {
   totalAll: number; // every commodity priced into this search
   // This month, then each later month with rates for this lane (YYYY-MM)
   months: string[];
-  // The caller's open request for the lane (only when a From is given),
-  // so "Requested on…" survives a reload.
-  request: RateRequest | null;
+  // The caller's open requests for the lane, newest first (only when a
+  // From is given), so "Requested on…" survives a reload.
+  requests: RateRequest[];
 }
 
 // A lane with at least one rate in the chosen month, for the quick picks.
@@ -234,6 +241,16 @@ export const getRateLanesApi = async (
   try {
     const res = await apiClient.get("/rates/lanes", { params: { month } });
     return { lanes: res.data.data, months: res.data.months ?? [] };
+  } catch (error) {
+    return rethrow(error);
+  }
+};
+
+// Every commodity we price, A–Z, for the rate search.
+export const getRateCommoditiesApi = async (): Promise<PricedCommodity[]> => {
+  try {
+    const res = await apiClient.get("/rates/commodities");
+    return res.data.data;
   } catch (error) {
     return rethrow(error);
   }

@@ -1,5 +1,4 @@
 import {
-  ArrowLeft,
   CalendarRange,
   Info,
   Minus,
@@ -111,14 +110,13 @@ const RateDetail = ({
 
 interface RateDetailViewProps {
   group: RateGroup;
-  // The customer's open request for this lane, if any.
+  // The customer's open request for another size of this commodity, if any.
   request: RateRequest | null;
   // The size tab and container count, kept in the URL by the page.
   size: RateContainerSize | null;
   onSizeChange: (size: RateContainerSize) => void;
   containers: number;
   onContainersChange: (containers: number) => void;
-  onBack: () => void;
   onRequestQuote: (rate: Rate, containers: number) => void;
 }
 
@@ -133,7 +131,6 @@ const RateDetailView = ({
   onSizeChange,
   containers,
   onContainersChange,
-  onBack,
   onRequestQuote,
 }: RateDetailViewProps) => {
   const sizes = RATE_CONTAINER_VALUES.filter((s) =>
@@ -152,15 +149,7 @@ const RateDetailView = ({
     <div className="space-y-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <button
-            type="button"
-            onClick={onBack}
-            className="text-brand focus-visible:ring-brand/40 -ml-1 inline-flex items-center gap-1.5 rounded-md px-1 text-sm font-semibold outline-none hover:underline focus-visible:ring-2"
-          >
-            <ArrowLeft aria-hidden="true" className="h-4 w-4" />
-            All commodities
-          </button>
-          <h3 className="mt-1 text-lg font-bold text-slate-900">
+          <h3 className="text-lg font-bold text-slate-900">
             {group.commodity}
           </h3>
           <p className="text-sm text-slate-500">
@@ -322,7 +311,7 @@ const RateDetailView = ({
           destination={group.destination}
           sizes={missingSizes}
           request={request}
-          forCommodity={{ name: group.commodity, code: rate.commodityCode }}
+          commodity={{ name: group.commodity, code: rate.commodityCode }}
           prompt={
             <>
               <span className="font-semibold text-slate-900">

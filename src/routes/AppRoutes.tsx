@@ -20,6 +20,7 @@ import CustomerInvoices from "../pages/app/customer/Invoices";
 import CustomerOverview from "../pages/app/customer/Overview";
 import CustomerProfile from "../pages/app/customer/Profile";
 import CustomerRates from "../pages/app/customer/Rates";
+import CustomerRateView from "../pages/app/customer/RateView";
 import CustomerRequests from "../pages/app/customer/Requests";
 import CustomerSupport from "../pages/app/customer/Support";
 import CustomerVerification from "../pages/app/customer/verification/Verification";
@@ -121,6 +122,7 @@ const AppRoutes = createBrowserRouter([
           { path: "schedule", Component: Schedules },
           { path: "track", Component: TrackTrace },
           { path: "rates", Component: CustomerRates },
+          { path: "rates/view", Component: CustomerRateView },
           { path: "documents", Component: CustomerDocuments },
           { path: "invoices", Component: CustomerInvoices },
           { path: "invoices/:id", Component: InvoiceDetails },

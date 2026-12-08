@@ -1,126 +1,69 @@
-import { CalendarDays, Container, Package } from "lucide-react";
+import { ArrowRight, CalendarDays, Container, Package } from "lucide-react";
 import { motion } from "motion/react";
-import { useEffect, useRef, useState } from "react";
-import { Navigate, useSearchParams } from "react-router";
+import { useEffect, useRef } from "react";
+import { Link, useNavigate } from "react-router";
 import ErrorState from "../../../components/ErrorState";
-import Modal from "../../../components/Modal";
 import Select from "../../../components/Select";
-import SmallLoader from "../../../components/SmallLoader";
-import FreightRequestForm from "../../../components/app/FreightRequestForm";
 import PortPair from "../../../components/app/PortPair";
-import LockedRates from "../../../components/app/rates/LockedRates";
 import NoRateCard from "../../../components/app/rates/NoRateCard";
-import RateDetailView from "../../../components/app/rates/RateDetailView";
+import RatesAccess from "../../../components/app/rates/RatesAccess";
 import ListSkeleton from "../../../components/app/schedule/ListSkeleton";
 import { RATE_CONTAINER_VALUES } from "../../../data/rates";
-import { useUser } from "../../../hooks/useAuthService";
-import { useKycStatus } from "../../../hooks/useKycService";
 import {
-  useGetRateLanes,
-  useRateCommodities,
-  useSearchRates,
-} from "../../../hooks/useRateService";
+  commodityKey,
+  portName,
+  RATE_PAGE,
+  useRateLookup,
+} from "../../../hooks/useRateLookup";
+import { useGetRateLanes } from "../../../hooks/useRateService";
 import type { PortLocation } from "../../../services/api/location";
-import type {
-  PricedCommodity,
-  Rate,
-  RateGroup,
-} from "../../../services/api/rate";
 import { stagger } from "../../../utils/motion";
 import {
-  isPremiumCustomer,
+  formatAmount,
+  formatValidity,
   monthLabel,
   rateSizeLabel,
-  sameCommodity,
-  thisMonth,
-  toPortLocation,
   toRatePort,
 } from "../../../utils/rates";
 
-// Ports travel in the URL as a code plus "City, Country", so a reload or
-// Back shows the same ports without another lookup.
-const portFromUrl = (code: string | null, name: string | null) => {
-  if (!code || !/^[A-Z]{2}[A-Z2-9]{3}$/.test(code)) return null;
-  const label = name ?? code;
-  const cut = label.lastIndexOf(", ");
-  return toPortLocation({
-    code,
-    city: cut > 0 ? label.slice(0, cut) : label,
-    country: cut > 0 ? label.slice(cut + 2) : "",
-  });
-};
-
-const portName = (loc: PortLocation) =>
-  loc.country ? `${loc.city}, ${loc.country}` : loc.city;
-
-// A commodity travels in the URL as its Maersk code, or its name when its
-// rates have none.
-const commodityKey = (c: PricedCommodity) => c.code ?? c.name;
-
-// A group's commodity, with the Maersk code its rates carry, if any.
-const groupCommodity = (g: RateGroup): PricedCommodity => ({
-  name: g.commodity,
-  code: g.rates.find((r) => r.commodityCode)?.commodityCode,
-});
-
-// Search and result, for verified customers: where from, where to, the
-// month, the commodity and the container size, then that rate (or a way
-// to ask for one). Everything that shapes the view lives in the URL (from,
-// to, month, commodity, size, qty), so a reload, a shared link or coming
-// Back shows the same place.
+// The search, for verified customers: where from, where to, the month, the
+// commodity and the container size. When the customer's choice finds a
+// rate, its own page opens (RateView); when there's none, they can ask for
+// one here. Everything lives in the URL, so a reload, a shared link or
+// coming Back shows the same search.
 const RateFinder = () => {
-  const [params, setParams] = useSearchParams();
-  const origin = portFromUrl(params.get("from"), params.get("fromName"));
-  const destination = portFromUrl(params.get("to"), params.get("toName"));
-  // The month looked at: this one unless the URL names a later one. Only a
-  // later month goes to the API (and into the URL).
-  const current = thisMonth();
-  const monthParam = params.get("month") ?? "";
-  const month =
-    /^\d{4}-(0[1-9]|1[0-2])$/.test(monthParam) && monthParam > current
-      ? monthParam
-      : current;
-  const laterMonth = month === current ? undefined : month;
-  const inMonth = laterMonth ? `in ${monthLabel(month)}` : "this month";
-  const sizeParam = params.get("size");
-  const size = RATE_CONTAINER_VALUES.find((s) => s === sizeParam) ?? null;
-  const qtyParam = Number(params.get("qty"));
-  const containers =
-    Number.isInteger(qtyParam) && qtyParam >= 1 && qtyParam <= 50
-      ? qtyParam
-      : 1;
-
-  // Only commodities we price can be chosen
-  const { commodities, isPending: commoditiesPending } = useRateCommodities();
-  const commodityParam = params.get("commodity") ?? "";
-  const commodity =
-    commodities.find((c) => commodityKey(c) === commodityParam) ?? null;
-
-  // Writes changes into the URL, replacing the entry; empty values (and a
-  // count of one) drop out.
-  const update = (changes: Record<string, string | number | null>) =>
-    setParams(
-      (prev) => {
-        const next = new URLSearchParams(prev);
-        for (const [key, value] of Object.entries(changes)) {
-          const str = value === null ? "" : `${value}`;
-          if (!str || (key === "qty" && str === "1")) next.delete(key);
-          else next.set(key, str);
-        }
-        return next;
-      },
-      { replace: true },
-    );
-
-  const [quoting, setQuoting] = useState<{
-    rate: Rate;
-    containers: number;
-  } | null>(null);
+  const {
+    params,
+    update,
+    origin,
+    destination,
+    current,
+    month,
+    laterMonth,
+    inMonth,
+    size,
+    commodities,
+    commoditiesPending,
+    commodity,
+    samePort,
+    ready,
+    search,
+    group,
+    pricedSizes,
+    hasSize,
+    askedThisSize,
+  } = useRateLookup();
+  const navigate = useNavigate();
   const resultsRef = useRef<HTMLElement>(null);
+  const ratePage = `${RATE_PAGE}?${params.toString()}`;
 
-  const samePort =
-    !!origin && !!destination && origin.code === destination.code;
-  const ready = !!origin && !!destination && !samePort && !!commodity && !!size;
+  // Set when the customer changes a field, so finding a rate opens its
+  // page. Coming Back to a finished search doesn't, or Back would bounce.
+  const justChose = useRef(false);
+  const choose = (changes: Record<string, string | number | null>) => {
+    justChose.current = true;
+    update(changes);
+  };
 
   const changeLane = (next: {
     origin?: PortLocation | null;
@@ -135,49 +78,26 @@ const RateFinder = () => {
       changes.to = next.destination?.code ?? null;
       changes.toName = next.destination ? portName(next.destination) : null;
     }
-    update(changes);
+    choose(changes);
   };
+
+  const found = !!group && hasSize;
+  useEffect(() => {
+    if (found && justChose.current) {
+      justChose.current = false;
+      navigate(ratePage);
+    }
+  }, [found, ratePage, navigate]);
 
   // Before the search is complete, only the months that have rates are needed.
   const { months: laneMonths } = useGetRateLanes(!ready, laterMonth);
   const {
-    groups,
     months: searchMonths,
-    requests,
     isPending,
     isFetching,
     isRefetching,
     error,
-    refetch,
-  } = useSearchRates({
-    origin: origin?.code,
-    destination: ready ? destination.code : "",
-    month: laterMonth,
-    q: commodity?.name,
-    limit: 50,
-  });
-
-  // The rates for the commodity searched, and the size among them
-  const group =
-    ready && !isRefetching
-      ? (groups.find((g) => sameCommodity(groupCommodity(g), commodity)) ??
-        null)
-      : null;
-  const pricedSizes = RATE_CONTAINER_VALUES.filter((s) =>
-    group?.rates.some((r) => r.containerSize === s),
-  );
-  const hasSize = !!size && pricedSizes.includes(size);
-  // Their open requests for this commodity on the lane: one for this size
-  // (or any size), and one for a size the rate doesn't have
-  const asked = commodity
-    ? requests.filter((r) => sameCommodity(r.commodity, commodity))
-    : [];
-  const askedThisSize =
-    asked.find((r) => !r.containerSize || r.containerSize === size) ?? null;
-  const askedOtherSize =
-    asked.find(
-      (r) => !r.containerSize || !pricedSizes.includes(r.containerSize),
-    ) ?? null;
+  } = search;
 
   // This month, then the later months with rates (for the lane once the
   // search is complete), always including the month being looked at.
@@ -209,6 +129,11 @@ const RateFinder = () => {
     !commodity && "the commodity",
     !size && "the container size",
   ].filter(Boolean) as string[];
+
+  // For the summary when coming back to a rate: its first period in the
+  // month and that period's basic freight
+  const rate = group?.rates.find((r) => r.containerSize === size);
+  const basic = rate?.charges.find((c) => c.code === "BAS");
 
   return (
     // Room at the bottom so the chat button never covers the last action.
@@ -248,7 +173,7 @@ const RateFinder = () => {
                   : "Choose a commodity"
               }
               value={commodity ? commodityKey(commodity) : ""}
-              onChange={(next) => update({ commodity: next, qty: null })}
+              onChange={(next) => choose({ commodity: next, qty: null })}
               options={commodities.map((c) => ({
                 value: commodityKey(c),
                 label: c.name,
@@ -261,7 +186,7 @@ const RateFinder = () => {
             label="Container size"
             placeholder="Choose a size"
             value={size ?? ""}
-            onChange={(next) => update({ size: next })}
+            onChange={(next) => choose({ size: next })}
             options={RATE_CONTAINER_VALUES.map((s) => ({
               value: s,
               label: rateSizeLabel(s),
@@ -272,7 +197,7 @@ const RateFinder = () => {
             label="Month"
             value={month}
             onChange={(next) =>
-              update({ month: next === current ? null : next })
+              choose({ month: next === current ? null : next })
             }
             options={monthsShown.map((m) => ({
               value: m,
@@ -292,7 +217,7 @@ const RateFinder = () => {
         )}
       </motion.div>
 
-      {ready && (
+      {ready && origin && destination && commodity && size && (
         <motion.section
           {...stagger(2)}
           ref={resultsRef}
@@ -308,23 +233,41 @@ const RateFinder = () => {
               <ErrorState
                 resource="rates"
                 error={error}
-                onRetry={() => refetch()}
+                onRetry={() => search.refetch()}
                 isRetrying={isFetching}
               />
             </div>
-          ) : group && hasSize ? (
-            <RateDetailView
-              key={group.key}
-              group={group}
-              request={askedOtherSize}
-              size={size}
-              onSizeChange={(next) => update({ size: next })}
-              containers={containers}
-              onContainersChange={(next) => update({ qty: next })}
-              onRequestQuote={(rate, count) =>
-                setQuoting({ rate, containers: count })
-              }
-            />
+          ) : found && rate ? (
+            // Back from the rate's page: a short summary and the way back in
+            <div className="flex flex-col gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm @2xl:flex-row @2xl:items-center @2xl:justify-between">
+              <div className="min-w-0">
+                <p className="font-semibold break-words text-slate-900">
+                  {group.commodity}
+                </p>
+                <p className="mt-0.5 text-sm text-slate-500">
+                  {origin.city} to {destination.city} · {rateSizeLabel(size)}
+                </p>
+                <p className="mt-2 text-sm text-slate-700">
+                  {basic && (
+                    <>
+                      Basic freight{" "}
+                      <span className="font-display font-bold text-slate-900 tabular-nums">
+                        {formatAmount(basic.amount, basic.currency)}
+                      </span>{" "}
+                      ·{" "}
+                    </>
+                  )}
+                  {formatValidity(rate.validFrom, rate.validTo)}
+                </p>
+              </div>
+              <Link
+                to={ratePage}
+                className="bg-brand focus-visible:ring-brand/40 inline-flex h-11 shrink-0 items-center justify-center gap-2 self-start rounded-xl px-5 font-semibold text-white outline-none hover:opacity-90 focus-visible:ring-2 @2xl:self-auto"
+              >
+                View full rate
+                <ArrowRight aria-hidden="true" className="h-4 w-4" />
+              </Link>
+            </div>
           ) : (
             <div className="space-y-3">
               <NoRateCard
@@ -345,7 +288,7 @@ const RateFinder = () => {
                     <button
                       key={s}
                       type="button"
-                      onClick={() => update({ size: s })}
+                      onClick={() => choose({ size: s })}
                       className="text-brand focus-visible:ring-brand/40 rounded-lg border border-slate-200 bg-white px-3 py-1.5 font-semibold outline-none hover:border-slate-300 focus-visible:ring-2"
                     >
                       {rateSizeLabel(s)}
@@ -357,55 +300,14 @@ const RateFinder = () => {
           )}
         </motion.section>
       )}
-
-      <Modal
-        isOpen={!!quoting}
-        title="New freight request"
-        size="lg"
-        onClose={() => setQuoting(null)}
-      >
-        {quoting && (
-          <>
-            <FreightRequestForm
-              key={quoting.rate._id}
-              onCancel={() => setQuoting(null)}
-              initial={{
-                origin: toPortLocation(quoting.rate.origin),
-                destination: toPortLocation(quoting.rate.destination),
-                containerSize: quoting.rate.containerSize,
-                containerQuantity: quoting.containers,
-                rate: quoting.rate,
-              }}
-            />
-          </>
-        )}
-      </Modal>
     </div>
   );
 };
 
-// Contract rates: staff always see them; commission customers once their
-// business is verified; premium customers never (the API checks the same).
-const CustomerRates = () => {
-  const { user, isPending: userPending } = useUser();
-  const isCustomer = user?.role === "customer";
-  const premium = isPremiumCustomer(user);
-  const { status, isPending: kycPending } = useKycStatus(
-    isCustomer && !premium,
-  );
-
-  if (premium) return <Navigate to="/app/customer" replace />;
-
-  if (userPending || (isCustomer && kycPending))
-    return (
-      <div className="flex items-center justify-center gap-2 p-10 text-slate-500">
-        <SmallLoader /> Loading…
-      </div>
-    );
-
-  if (isCustomer && status !== "approved") return <LockedRates />;
-
-  return <RateFinder />;
-};
+const CustomerRates = () => (
+  <RatesAccess>
+    <RateFinder />
+  </RatesAccess>
+);
 
 export default CustomerRates;
